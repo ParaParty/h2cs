@@ -1,5 +1,7 @@
 package party.para.tasks
 
+import com.morizero.h2cs.BindingTemplate
+import com.morizero.h2cs.BindingTemplates
 import com.morizero.h2cs.H2CSVisitor
 import com.morizero.h2cs.H2CSVisitorExtension.writeCSharpBinding
 import com.morizero.h2cs.H2CSVisitorExtension.writeFrameworkBinding
@@ -10,15 +12,15 @@ import org.antlr.v4.runtime.CharStreams
 import org.antlr.v4.runtime.CommonTokenStream
 import org.gradle.api.DefaultTask
 import org.gradle.api.NonNullApi
-import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 import party.para.util.takeIfNotNull
 import java.io.File
 
 @NonNullApi
-@CacheableTask
+@DisableCachingByDefault(because = "Custom binding templates can read additional inputs")
 abstract class H2CSTask : DefaultTask() {
     @Input
     var projectName: String = ""
@@ -33,6 +35,17 @@ abstract class H2CSTask : DefaultTask() {
     @Input
     @Optional
     var cppFrameworkBindingOutputPath: String? = null
+
+    private var csharpTemplate: BindingTemplate = BindingTemplates::writeCSharp
+    private var frameworkTemplate: BindingTemplate = BindingTemplates::writeFramework
+
+    fun csharpBindingTemplate(template: BindingTemplate) {
+        csharpTemplate = template
+    }
+
+    fun cppFrameworkBindingTemplate(template: BindingTemplate) {
+        frameworkTemplate = template
+    }
 
     @Input
     var typeMapping: MutableMap<List<String>, String> = SimpleContext.DEFAULT_TYPE_MAPPING.toMutableMap()
@@ -89,10 +102,10 @@ abstract class H2CSTask : DefaultTask() {
         visitor.visit(tree)
 
         csharpBindingOutputPath.takeIfNotNull {
-            visitor.writeCSharpBinding(ctx, File(it))
+            visitor.writeCSharpBinding(ctx, File(it), csharpTemplate)
         }
         cppFrameworkBindingOutputPath.takeIfNotNull {
-            visitor.writeFrameworkBinding(ctx, File(it))
+            visitor.writeFrameworkBinding(ctx, File(it), frameworkTemplate)
         }
     }
 }

@@ -1,61 +1,31 @@
 package com.morizero.h2cs
 
-import com.morizero.h2cs.api.toCS
-import com.morizero.h2cs.api.toFrameworkBinding
 import com.morizero.h2cs.model.Context
 import java.io.File
+import java.io.StringWriter
 
 object H2CSVisitorExtension {
-    fun H2CSVisitor.writeCSharpBinding(ctx: Context, outFile: File) {
-        val result = """using System;
-using System.Runtime.InteropServices;
+    @JvmOverloads
+    fun H2CSVisitor.writeCSharpBinding(
+        ctx: Context,
+        outFile: File,
+        template: BindingTemplate = BindingTemplates::writeCSharp,
+    ) = writeBinding(ctx, outFile, template)
 
-namespace ${ctx.projectName}.Binding
-{
-    public class BindingC
-    {
-#if UNITY_IOS && !UNITY_EDITOR
-        private const string dllName = "__Internal";
-        private const string EntryPointPrefix = "FrameworkBinding";
-#else
-        private const string dllName = "lib${ctx.projectName}";
-        private const string EntryPointPrefix = "";
-#endif
+    @JvmOverloads
+    fun H2CSVisitor.writeFrameworkBinding(
+        ctx: Context,
+        outFile: File,
+        template: BindingTemplate = BindingTemplates::writeFramework,
+    ) = writeBinding(ctx, outFile, template)
 
-${apiList.joinToString("\n\n") { it.toCS(ctx) }}
-
-    }
-}
-"""
-
-        outFile.printWriter().let {
-            it.print(result)
-            it.close()
+    private fun H2CSVisitor.writeBinding(ctx: Context, outFile: File, template: BindingTemplate) {
+        // Finish rendering before replacing a previously generated file.
+        val content = StringWriter().use { writer ->
+            template(ctx, apiList.toList(), writer)
+            writer.toString()
         }
-    }
-
-    fun H2CSVisitor.writeFrameworkBinding(ctx: Context, outFile: File) {
-        val result = """#include "${ctx.projectName}/${ctx.projectName.lowercase()}_game_interface.h"
-
-extern "C" {
-
-#ifdef __clang__
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wunknown-attributes"
-#endif
-
-${apiList.map { it.toFrameworkBinding() }.filter { it.isNotEmpty() }.joinToString("\n\n")}
-
-#ifdef __clang__
-#pragma clang diagnostic pop
-#endif
-
-}
-"""
-
-        outFile.printWriter().let {
-            it.print(result)
-            it.close()
-        }
+        outFile.parentFile?.mkdirs()
+        outFile.writeText(content)
     }
 }

@@ -93,5 +93,44 @@ Convert CPP Header `.h` to CSharp `.cs` binding
     ```
 5. Use `gradlew h2cs` to generate your CSharp `.cs` binding.
 
+## Custom binding templates
+
+Output directories are created as needed. With no template configured, H2CS writes the same public
+`BindingC` class and C++ framework bridge as before. Override either output independently in
+`build.gradle.kts`. Add these imports at the top of the script:
+
+```kotlin
+import com.morizero.h2cs.BindingTemplates
+import com.morizero.h2cs.api.toCS
+import com.morizero.h2cs.api.toFrameworkBinding
+```
+
+Inside `tasks.h2cs { ... }`, a template receives a `Context`, the parsed `List<APIInfo>` in source order,
+and a `java.io.Writer`. H2CS owns the writer. Throw an exception to fail generation before the
+corresponding output file is replaced.
+
+```kotlin
+csharpBindingTemplate { ctx, functions, out ->
+    out.write("// Generated for ${ctx.projectName}\n")
+    BindingTemplates.writeCSharp(ctx, functions, out, internalBinding = true)
+}
+cppFrameworkBindingTemplate { ctx, functions, out ->
+    out.write("// Generated bridge\n")
+    BindingTemplates.writeFramework(ctx, functions, out)
+}
+```
+
+The original templates can be passed directly as callbacks:
+
+```kotlin
+csharpBindingTemplate(BindingTemplates::writeCSharp)
+cppFrameworkBindingTemplate(BindingTemplates::writeFramework)
+```
+
+For a custom file layout, use `functions.joinToString("\n\n") { it.toCS(ctx) }` for the C# declarations
+and `functions.map { it.toFrameworkBinding() }.filter { it.isNotEmpty() }` for the C++ wrappers.
+Read a configured type mapping with `ctx.resolveCPPTypeToCSType("uint32_t")`.
+Treat the shared context and function metadata as read-only.
+
 # Example
 1. [MorizeroDev/Milestro](https://github.com/MorizeroDev/Milestro)
