@@ -53,7 +53,7 @@ Convert CPP Header `.h` to CSharp `.cs` binding
    In `build.gradle.kts`
     ```kotlin
     plugins {
-        id("party.para.h2cs") version "2.0.0" apply true
+        id("party.para.h2cs") version "2.1.0" apply true
     }
     
     group = "com.example.awesomeproject"

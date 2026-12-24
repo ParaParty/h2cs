@@ -11,11 +11,11 @@ java {
 }
 
 group = "party.para"
-version = "2.0.0"
+version = "2.1.0"
 
 subprojects {
     group = "party.para"
-    version = "2.0.0"
+    version = "2.1.0"
 
     tasks.withType<JavaCompile> {
         options.encoding = "UTF-8"

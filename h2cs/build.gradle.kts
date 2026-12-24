@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.morizero"
-version = "2.0.0"
+version = "2.1.0"
 
 dependencies {
     antlr("org.antlr:antlr4:4.13.1")
